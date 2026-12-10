@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wortwörtlich</title>
+<meta name="claude:search" content="Ein Party-Spiel für Streamer und Freunde, bei dem Spieler unter Zeitdruck Prompts schreiben, um eine KI zu einem bestimmten Ergebnis zu bringen, ohne die Tabu-Wörter der Aufgabe zu benutzen. Die KI nimmt jeden Prompt extrem wörtlich und liefert ein Bild, eine Animation oder eine Antwort, die eine KI-Jury bewertet. Im Projekt-Modus gibt es 20 Minuten für einen Kundenauftrag wie eine Website, die eine Checkliste erfüllen muss; drei Schwierigkeitsstufen von Anfänger bis Profi; im Modus „Lerne zu prompten“ gibt ein Coach nach jeder Runde Tipps.Bunte Spielshow-Optik mit Timer, Ergebniskarten und Punktetafel, ähnlich wie skribbl.io oder Gartic Phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Mono+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lautes Spielshow-Studio, frech, aber aufgeräumt
+   IDEA: ein Quiz-Pult mit Lampen, Zeitbalken und Wertungstafel
+   PICTURE: der Flaschengeist-Monitor: Aufgabe groß, Zeitbalken, Prompt-Feld
+   COLOUR and TYPE: tiefes Petrol, Signalgelb, Koralle; Rubik Mono One + Rubik
+   LAYOUT: eine zentrale Bühne, darunter Karten; auf dem Handy alles gestapelt */
+:root{color-scheme:light dark;--bg:light-dark(#0e4b52,#062a2f);--stage:light-dark(#0a3a40,#04191c);--ink:#f4f7f2;--mut:light-dark(#b9d6d3,#8fb3af);--y:#ffd23f;--c:#ff6b57;--card:light-dark(#fffdf5,#10363b);--cardink:light-dark(#11292c,#eef6f3);--line:light-dark(#e6dfc8,#1d4d53)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,.mono{font-family:"Rubik Mono One",Rubik,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,48px);color:var(--y)}
+h2{font-size:clamp(20px,3vw,28px)}
+header.band{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between;padding-bottom:0}
+.sub{color:var(--mut);margin:4px 0 0}
+.stage{background:var(--stage);border-radius:24px;padding:clamp(20px,3vw,36px);box-shadow:0 18px 0 -8px rgba(0,0,0,.25);position:relative;overflow:hidden}
+.stage::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:repeating-linear-gradient(90deg,var(--y) 0 18px,transparent 18px 34px);opacity:.8}
+.hidden{display:none!important}
+label{display:block;font-weight:700;margin:14px 0 6px}
+input,textarea,select{font:16px Rubik,sans-serif;width:100%;padding:12px 14px;border-radius:12px;border:2px solid transparent;background:#fff;color:#11292c}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+textarea{min-height:130px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+button{font:700 16px Rubik,sans-serif;min-height:44px;padding:10px 20px;border-radius:999px;border:0;cursor:pointer;background:var(--y);color:#2a2000;transition:transform .12s}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(1px)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--mut)}
+button.coral{background:var(--c);color:#fff}
+button:disabled{opacity:.5;cursor:default;transform:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:6px}
+.chip button{min-height:30px;padding:2px 10px;background:transparent;color:var(--ink)}
+.task{font-size:clamp(22px,3.4vw,34px);font-weight:700;line-height:1.2;margin:10px 0;text-wrap:balance}
+.badge{display:inline-block;background:var(--c);color:#fff;font-weight:700;border-radius:8px;padding:3px 10px;font-size:14px}
+.timer{height:16px;border-radius:999px;background:rgba(255,255,255,.15);overflow:hidden;margin:16px 0 8px}
+.timer i{display:block;height:100%;background:var(--y);width:100%;transition:width 1s linear}
+.timer.low i{background:var(--c)}
+.big{font-family:"Rubik Mono One",sans-serif;font-size:clamp(40px,8vw,80px);color:var(--y);line-height:1}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:22px}
+.card{background:var(--card);color:var(--cardink);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 0 -4px rgba(0,0,0,.25)}
+.card .who{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card .who b{font-size:18px}
+.pts{font-family:"Rubik Mono One",sans-serif;font-size:24px;color:var(--c)}
+.prompt{font-style:italic;border-left:4px solid var(--y);padding-left:10px;overflow-wrap:anywhere}
+.out{background:light-dark(#fff,#0a2a2e);border:2px solid var(--line);border-radius:12px;min-height:200px;display:grid;place-items:center;overflow:hidden}
+.out img{width:100%;aspect-ratio:1;display:block;background:#fff}
+.out p{margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;align-self:start;justify-self:start}
+.genie{font-size:14px;color:light-dark(#4b6466,#9dbdb9)}
+.judge{font-size:15px;background:light-dark(#fff4c7,#26401e);border-radius:10px;padding:8px 12px}
+.wait{display:flex;gap:6px}.wait i{width:12px;height:12px;border-radius:50%;background:var(--c);animation:b 1s infinite}
+.wait i:nth-child(2){animation-delay:.15s}.wait i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-10px)}}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:17px}
+td{padding:10px 6px;border-bottom:1px solid rgba(255,255,255,.15)}
+td.n{text-align:right;font-family:"Rubik Mono One",sans-serif;color:var(--y);white-space:nowrap}
+.note{font-size:14px;color:var(--mut)}
+.lbl{font-weight:700;margin:6px 0;font-size:15px}
+.must{margin:0;padding-left:20px}.must li{margin:2px 0}
+.tabus{display:flex;flex-wrap:wrap;gap:6px}
+.tabus span{background:rgba(255,255,255,.12);border-radius:8px;padding:3px 10px;font-size:15px;text-decoration:line-through;text-decoration-color:var(--c);text-decoration-thickness:2px}
+.tabus span.hit{background:var(--c);color:#fff;text-decoration:none}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.mode{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.08);color:var(--ink);border:3px solid transparent;font-weight:400}
+.mode b{font-family:"Rubik Mono One",sans-serif;font-weight:400;font-size:18px;color:var(--y)}
+.mode span{font-size:15px;color:var(--mut)}
+.mode[aria-pressed=true]{border-color:var(--y);background:rgba(255,210,63,.12)}
+.levels{display:flex;flex-wrap:wrap;gap:8px}
+.levels button{background:rgba(255,255,255,.08);color:var(--ink);border:3px solid transparent}
+.levels button[aria-pressed=true]{border-color:var(--y);background:rgba(255,210,63,.12);color:var(--y)}
+.hint{background:rgba(255,210,63,.12);border-left:4px solid var(--y);border-radius:8px;padding:8px 12px;margin:8px 0}
+.brief{background:var(--card);color:var(--cardink);border-radius:14px;padding:14px 18px;max-width:75ch}
+.brief p:last-child{margin:0;white-space:pre-wrap}
+.projekt textarea{min-height:300px}
+.cards.wide{grid-template-columns:minmax(0,1fr)}
+.out iframe{width:100%;height:480px;border:0;background:#fff;display:block}
+.out.tall iframe{height:85vh}
+.out.web{display:block}
+.checks{margin:0;padding:0;list-style:none;font-size:15px}
+.checks li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--line)}
+.checks li b{flex:none;width:7.5em;font-size:13px}
+.checks .s2 b{color:#1c8a4a}.checks .s1 b{color:#c98a00}.checks .s0 b{color:var(--c)}
+.coach{border-top:2px dashed var(--line);padding-top:10px;display:grid;gap:8px;font-size:15px}
+.coach p{margin:0}.coach ul{margin:0;padding-left:20px}
+.coach .lbl{margin:0;font-size:14px}
+.coach .better{background:light-dark(#eef8f0,#173b2a);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+.lesson{background:var(--card);color:var(--cardink);border-radius:18px;padding:18px 20px;margin-top:22px;border-left:8px solid var(--y)}
+.lesson p{margin:0 0 8px}
+.foul{background:var(--c);color:#fff;border-radius:10px;padding:6px 12px;font-size:15px;font-weight:700}
+.warn{background:var(--c);color:#fff;border-radius:12px;padding:10px 14px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){header.band{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div><h1>Wortwörtlich</h1><p class="sub">Prompt schreiben. Geist nimmt’s wörtlich.</p></div>
+  <button class="ghost hidden" id="quit">Spiel beenden</button>
+</header>
+
+<main class="band">
+  <!-- LOBBY -->
+  <section class="stage" id="lobby">
+    <h2>Neues Spiel</h2>
+    <p class="lbl" style="margin-top:14px">Spielmodus</p>
+    <div class="modes" id="modes">
+      <button class="mode" data-m="party" aria-pressed="true"><b>Party</b><span>Schnell. Tabu-Wörter.</span></button>
+      <button class="mode" data-m="projekt" aria-pressed="false"><b>Projekt</b><span>20 Min. Ein großer Auftrag.</span></button>
+      <button class="mode" data-m="lernen" aria-pressed="false"><b>Lerne zu prompten</b><span>Prompten lernen mit Tipps.</span></button>
+    </div>
+    <p class="lbl" style="margin-top:14px">Schwierigkeit</p>
+    <div class="levels" id="levels"><button data-l="anf" aria-pressed="false">Anfänger</button><button data-l="mittel" aria-pressed="true">Fortgeschritten</button><button data-l="profi" aria-pressed="false">Profi</button></div>
+    <p class="note" id="levelNote"></p>
+    <label for="pname">Spieler hinzufügen</label>
+    <form class="row" id="addForm"><input id="pname" maxlength="20" placeholder="Name" autocomplete="off" style="flex:1 1 200px"><button type="submit">Hinzufügen</button></form>
+    <div class="chips" id="chips"></div>
+    <div class="grid2">
+      <div><label for="secs">Zeit pro Prompt</label><select id="secs"></select></div>
+      <div><label for="rounds">Runden</label><select id="rounds"></select></div>
+    </div>
+    <p class="note" id="modeNote"></p>
+    <div class="row" style="margin-top:12px"><button id="start" disabled>Spiel starten</button><span class="note" id="startHint">Mindestens 1 Spieler</span></div>
+    <div class="warn hidden" id="noAi">Demo-Version: Ohne echte KI. Ergebnisse und Punkte sind Platzhalter.</div>
+  </section>
+
+  <!-- HANDOFF -->
+  <section class="stage hidden" id="handoff" style="text-align:center">
+    <p class="note" id="roundLbl"></p>
+    <h2>Du bist dran</h2>
+    <p class="big" id="handName"></p>
+    <p class="note">Alle anderen: wegschauen!</p>
+    <button id="ready">Los!</button>
+  </section>
+
+  <!-- WRITE -->
+  <section class="stage hidden" id="write">
+    <div class="row" style="justify-content:space-between"><span class="badge" id="typeBadge"></span><span class="mono" id="secsLeft" style="color:var(--y);font-size:28px"></span></div>
+    <div id="partyBox">
+      <p class="note" style="margin:10px 0 0">Ziel:</p>
+      <p class="task" id="taskTxt"></p>
+      <div class="grid2">
+        <div><p class="lbl">Muss rein</p><ul class="must" id="mustList"></ul></div>
+        <div><p class="lbl">Tabu</p><div class="tabus" id="tabuList"></div></div>
+      </div>
+    </div>
+    <div id="learnBox" class="hidden">
+      <p class="note" style="margin:10px 0 0" id="learnFocusRow">Lektion: <b id="learnFocus" style="color:var(--y)"></b></p>
+      <p class="task" id="learnSit"></p>
+      <p class="hint hidden" id="learnHint"></p>
+      
+    </div>
+    <div id="briefBox" class="hidden">
+      <p class="task" id="briefTitle"></p>
+      <div class="brief"><p class="lbl" style="margin-top:0">Kunde sagt</p><p id="briefTxt"></p></div>
+      <div class="hint hidden" id="briefHint"><p class="lbl" style="margin:0 0 4px">Das prüft die Jury</p><ul class="must" id="briefChecks"></ul></div>
+      <p class="note">Kunde labert. Du übersetzt. Kein Copy-Paste.</p>
+    </div>
+    <div class="timer" id="timer"><i id="bar"></i></div>
+    <label for="promptIn" id="promptLbl"></label>
+    <textarea id="promptIn" maxlength="400" placeholder="Dein Prompt …"></textarea>
+    <p class="warn hidden" id="tabuWarn"></p>
+    <div class="row" style="justify-content:space-between;margin-top:10px"><span class="note" id="cnt">0 / 400</span><button id="submit">Abgeben</button></div>
+  </section>
+
+  <!-- REVEAL -->
+  <section class="hidden" id="reveal">
+    <div class="stage">
+      <div class="row" style="justify-content:space-between"><span class="badge" id="rTypeBadge"></span><span class="note" id="rRoundLbl"></span></div>
+      <p class="task" id="rTask"></p>
+      <p class="note" id="rStatus">Der Flaschengeist arbeitet …</p>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="lesson hidden" id="lesson">
+      <p class="lbl" style="margin-top:0"><span id="lFocus"></span></p>
+      <p id="lTip"></p>
+      <p class="lbl">Profi-Prompt</p>
+      <p class="prompt" id="lEx"></p>
+    </div>
+    <div class="row" style="margin-top:22px;justify-content:flex-end"><button class="ghost hidden" id="retry" disabled>Nochmal</button><button id="next" disabled>Weiter</button></div>
+  </section>
+
+  <!-- SCORE -->
+  <section class="stage hidden" id="score">
+    <h2 id="scoreTitle">Punktestand</h2>
+    <table><tbody id="scoreBody"></tbody></table>
+    <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="ghost hidden" id="again">Neues Spiel</button><button id="nextRound">Nächste Runde</button></div>
+  </section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TYPES={bild:'Bild',video:'Video',antwort:'Antwort'};
+// t: Typ, a: Aufgabe, d: Pflichtdetails, x: Tabu-Wortanfänge (treffen auch Zusammensetzungen, z. B. "hai" -> "Haifisch")
+const TASKS=[
+ {t:'bild',a:'Ein Hai mit Höhenangst',d:['steht oben auf einem Sprungbrett','zittert oder schwitzt'],x:['hai','fisch','shark','höhe','hoch','angst','ängst','furcht','sprung','brett']},
+ {t:'bild',a:'Eine Katze macht ihre Steuererklärung',d:['trägt eine Brille','neben ihr ein Taschenrechner','ein hoher Papierstapel'],x:['katze','kater','mieze','cat','steuer','finanz','brille','rechner','papier']},
+ {t:'bild',a:'Eine Banane auf ihrem ersten Date',d:['sitzt im Restaurant','eine brennende Kerze auf dem Tisch','hat rote Wangen'],x:['banane','obst','frucht','date','verabred','kerze','restaurant','rot']},
+ {t:'bild',a:'Ein Pinguin ist Bürgermeister',d:['hält eine Rede an einem Pult','trägt eine goldene Amtskette'],x:['pinguin','vogel','bürgermeister','politik','rede','kette','pult','gold']},
+ {t:'bild',a:'Ein Schneemann im Hochsommer am Strand',d:['schmilzt sichtbar','trägt eine Sonnenbrille'],x:['schnee','sommer','strand','schmelz','schmilz','sonne','hitze','heiß','brille']},
+ {t:'bild',a:'Drei Schnecken im Wettrennen',d:['eine Zielflagge','genau eine Schnecke trägt einen Helm'],x:['schneck','rennen','wettlauf','ziel','flagge','helm','drei']},
+ {t:'bild',a:'Ein Kaktus umarmt einen Luftballon',d:['der Ballon ist blau','der Ballon sieht besorgt aus'],x:['kaktus','pflanze','ballon','umarm','blau','stachel','sorge']},
+ {t:'bild',a:'Ein Drache beim Zahnarzt',d:['sitzt auf dem Behandlungsstuhl','spuckt aus Versehen Feuer'],x:['drache','zahn','arzt','feuer','flamme','praxis','stuhl']},
+ {t:'video',a:'Ein Ball weigert sich zu springen',d:['bleibt am Boden liegen','schüttelt den Kopf'],x:['ball','kugel','spring','hüpf','weiger','nein','kopf']},
+ {t:'video',a:'Die Sonne verschläft',d:['der Mond wartet ungeduldig daneben','die Sonne geht erst spät auf'],x:['sonne','mond','schlaf','schläf','wecker','morgen','aufsteh','aufgeh']},
+ {t:'video',a:'Ein Fisch flieht aus seinem Glas',d:['springt über den Rand','landet auf dem Tisch'],x:['fisch','glas','aquarium','flieh','flucht','spring','wasser','tisch']},
+ {t:'video',a:'Ein Toaster bekommt Panik',d:['zittert','der Toast schießt nach oben heraus'],x:['toast','brot','panik','angst','flieg','küche','schieß']},
+ {t:'video',a:'Zwei Wolken streiten sich',d:['Blitze zucken zwischen ihnen','sie werden immer dunkler'],x:['wolke','streit','blitz','gewitter','zwei','wütend','dunkel']},
+ {t:'video',a:'Eine Schnecke gewinnt ein Formel-1-Rennen',d:['überholt ein Auto','Abgaswolke hinter der Schnecke'],x:['schneck','formel','rennen','auto','überhol','schnell','abgas','gewinn']},
+ {t:'video',a:'Ein Kuchen pustet seine eigenen Kerzen aus',d:['die Flammen flackern und gehen aus','der Kuchen hat ein Gesicht'],x:['kuchen','torte','kerze','blas','pust','geburtstag','flamme','gesicht']},
+ {t:'video',a:'Eine Ampel tanzt',d:['wechselt die Farben im Takt','wackelt hin und her'],x:['ampel','tanz','farb','rot','grün','gelb','takt','musik']},
+ {t:'antwort',a:'Ein Liebesbrief an einen Kühlschrank',d:['erwähnt das Licht, das beim Öffnen angeht','unterschrieben von der Butter'],x:['liebe','brief','kühlschrank','kalt','kühl','licht','butter','tür']},
+ {t:'antwort',a:'Ein Kochrezept für Langeweile',d:['mit Mengenangaben','mit einer Garzeit'],x:['rezept','koch','langeweile','langweil','öde','gramm','zutat','minute']},
+ {t:'antwort',a:'Ein Goldfisch kündigt seinen Job',d:['Grund: die Aussicht ist immer gleich','nennt eine Kündigungsfrist'],x:['kündig','fisch','gold','job','arbeit','aussicht','frist','chef']},
+ {t:'antwort',a:'Die Wettervorhersage für den Mond',d:['nennt eine Temperatur','beschwert sich über die fehlende Luft'],x:['wetter','mond','vorhersage','temperatur','grad','regen','luft','weltraum']},
+ {t:'antwort',a:'Ein Gedicht über verschwundene Socken',d:['reimt sich','die Waschmaschine ist die Täterin'],x:['gedicht','reim','socke','strumpf','wasch','verschw','täter','dieb']},
+ {t:'antwort',a:'Ein Vampir bewirbt sich als Blutspender',d:['förmliches Bewerbungsschreiben','verspricht, nichts zu trinken'],x:['vampir','blut','bewerb','spend','zahn','beiß','nacht','trink']},
+ {t:'antwort',a:'Die Nachrichten aus Sicht einer Taube',d:['die wichtigste Meldung handelt von Brot','klingt wie eine echte Nachrichtensendung'],x:['taube','vogel','nachricht','news','brot','krümel','sendung','meldung']},
+ {t:'antwort',a:'Eine Bedienungsanleitung für den Montag',d:['nummerierte Schritte','Kaffee kommt vor'],x:['montag','anleitung','schritt','kaffee','woche','aufsteh','bedien']},
+];
+// Projekt-Modus: Kundenauftrag (k) in Alltagssprache, versteckte Checkliste (c) für die Jury
+const PROJECTS=[
+ {t:'web',a:'Website: Bäckerei Krümelglück',k:'Hi, Berta hier! Website soll richtig knallen. Oben groß „Krümelglück“, in Brotbraun. Dinkelkruste 4,20 €, Zimtschnecke 2,10 €, Schoko-Croissant 2,50 €. Preise sollen ins Auge springen! Mo–Fr 6–18, Sa 7–13, So zu. Mühlenweg 7, Tel. 0123 45678. Soll sich anfühlen wie frisch aus dem Ofen!',
+  c:['Name „Krümelglück“ groß im Kopfbereich','Brauntöne als Hauptfarbe','Drei Produkte mit den richtigen Preisen (4,20 €, 2,10 €, 2,50 €)','Preise deutlich hervorgehoben','Öffnungszeiten vollständig, Sonntag geschlossen','Adresse Mühlenweg 7','Telefonnummer 0123 45678','Warme, gemütliche Gestaltung']},
+ {t:'web',a:'Website: Hundesalon Fellini',k:'Marco vom Hundesalon Fellini. Edel, schwarz-gold, wie ein Italiener, nur für Hunde. Oben ein Spruch mit Frisur. Waschen 25 €, Schneiden 40 €, „Dolce Vita“ 60 €. Knopf „Termin buchen“, drunter: anrufen unter 0176 1234567. Drei Kundenstimmen, von Hunden! Alle sollen mit dem Schwanz wedeln.',
+  c:['Name „Fellini“ sichtbar','Schwarz-goldene Farbgebung','Einprägsamer Spruch zum Thema Frisur ganz oben','Preisliste mit 3 Leistungen und richtigen Preisen','Knopf „Termin buchen“','Telefonnummer 0176 1234567 beim Knopf','Drei Kundenstimmen, angeblich von Hunden','Edler Gesamteindruck']},
+ {t:'web',a:'Website: Escape-Room „Der Keller“',k:'Escape-Room „Der Keller“. Soll einem kalt den Rücken runterlaufen. Dunkel, aber lesbar. Räume: Werkstatt (60 Min, leicht), Labor (75 Min, mittel), Gruft (90 Min, schwer). 29 € p. P., 2–6 Leute. FAQ mit 3 Fragen. Versteck ein kleines Rätsel. Aber niemanden zu Tode erschrecken!',
+  c:['Name „Der Keller“','Dunkles Design mit gut lesbarem Text','Drei Räume mit richtiger Dauer und Schwierigkeit','Preis 29 € pro Person','Gruppengröße 2 bis 6','FAQ mit mindestens 3 Fragen','Ein verstecktes Rätsel','Gruselig, aber nicht übertrieben']},
+ {t:'web',a:'Landingpage: Socken-Abo Socke+',k:'Socke+: jeden Monat ein Paar, nie zwei gleiche. Modern, verspielt, bunt, aber nicht durcheinander. Oben Überschrift + ein Satz Erklärung. Basic 9 €, Plus 14 €, Deluxe 24 € (Kaschmir) nebeneinander, Plus als Tipp. „So funktioniert’s“ in 3 Schritten. Newsletter-Feld. Kein Fußpilz-Witz!',
+  c:['Name „Socke+“','Überschrift plus Zeile, die das Abo erklärt','Drei Stufen nebeneinander mit richtigen Preisen','Plus als Empfehlung markiert','Deluxe mit Kaschmir','„So funktioniert’s“ mit 3 Schritten','Newsletter-Feld mit E-Mail-Eingabe','Farbig, aber geordnet','Kein Fußpilz-Witz']},
+ {t:'web',a:'Website: Oma Gerdas Strickkunst',k:'Oma Gerda (84) strickt und will ins Internet. Große Schrift, nix Hektisches. Galerie mit 6 Werken + Namen, Fotos fehlen noch, macht was Gestricktes hin. „Über mich“ wie Oma redet. Bestellen per Brief: Gerda Wollmann, Lindenstraße 3, 12345 Wollstadt. Keine Cookies, Oma backt selbst.',
+  c:['Große, gut lesbare Schrift','Ruhiges Design ohne Hektik','Galerie mit 6 Werken, jedes mit Namen','Platzhalter, die gestrickt aussehen','„Über mich“ in Omas Ich-Form','Bestelladresse vollständig','Kein Cookie-Banner']},
+ {t:'web',a:'Speisekarte: „Zum wilden Wok“',k:'„Zum wilden Wok“ braucht eine Online-Karte. Vorspeisen, Hauptgerichte, Vegetarisch, Nachtisch, je 2+ Gerichte mit Preis. Scharfes mit Chilis markieren, je schärfer, desto mehr. Rot-schwarz, aber nicht Feuerwehr. Oben: Mittagstisch Mo–Fr 11:30–14:30, 8,90 €. Wasser im Mund! Keine Ente, da gab’s Ärger.',
+  c:['Name „Zum wilden Wok“','Vier Kategorien wie verlangt','Je mindestens 2 Gerichte mit Preisen','Schärfe abgestuft mit Chilis markiert','Rot-schwarzes Design, nicht feuerwehrmäßig','Mittagstisch-Hinweis mit richtigen Zeiten und Preis','Keine Ente auf der Karte','Appetitliche Beschreibungen']},
+ {t:'bild',a:'Plakat: „Die Gummistiefel“',k:'Konzertplakat! Band „Die Gummistiefel“, Sa 14. März, 20 Uhr, Alte Turnhalle, 12 €. 70er-Look, orange-braun. Mitte: riesiger Gummistiefel, aus dem Musik kommt. Unten klein: „Präsentiert von Radio Pfütze“. Soll den Leuten die Socken ausziehen!',
+  c:['Bandname „Die Gummistiefel“','Datum 14. März','Uhrzeit 20 Uhr','Ort Alte Turnhalle','Eintritt 12 €','70er-Stil in Orange und Braun','Großer Gummistiefel, aus dem Musik kommt','„Präsentiert von Radio Pfütze“ unten klein']},
+ {t:'antwort',a:'Hochzeitsrede: Tom & Lisa',k:'Ich (Jonas) bin Trauzeuge bei Tom und Lisa, null Plan. 1–2 Minuten, gerührt, aber witzig. Kennengelernt im Baumarkt, Gang mit den Schrauben. Tom kann nicht kochen, Lisas Hund heißt Bratwurst. Am Ende anstoßen. Nicht peinlich, Toms Oma sitzt vorne. Will nicht aus allen Wolken fallen.',
+  c:['Länge passt zu 1 bis 2 Minuten (etwa 150 bis 300 Wörter)','Namen Tom und Lisa','Kennenlernen im Baumarkt bei den Schrauben','Tom kann nicht kochen','Hund namens Bratwurst','Aufforderung zum Anstoßen am Ende','Aus Sicht von Jonas','Nicht peinlich, omatauglich','Gerührt und witzig zugleich']},
+];
+// Lern-Modus: s = Situation, f = Fokus der Lektion, m = Merksatz, c = Kriterien eines guten Prompts, b = Beispiel-Prompt
+const LESSONS=[
+ {t:'antwort',f:'Ziel nennen',s:'Morgen Vorstellungsgespräch im Elektromarkt. Du willst dich vorbereiten.',
+  m:'Sag, was rauskommen soll. Nicht nur das Thema.',
+  c:['Konkretes Ergebnis verlangt','Stelle und Branche genannt','Anzahl festgelegt','Form genannt (z. B. Liste)'],
+  b:'Vorstellungsgespräch als Verkäufer im Elektromarkt: 5 typische Fragen mit je 2 Sätzen Musterantwort, als Liste.'},
+ {t:'antwort',f:'Für wen?',s:'Dein 7-jähriger Neffe fragt: Warum ist der Himmel blau?',
+  m:'Sag, für wen es ist. Alter ändert alles.',
+  c:['Alter genannt','Einfache Sprache verlangt','Länge begrenzt','Vergleich gewünscht'],
+  b:'Erklär einem 7-Jährigen, warum der Himmel blau ist. Max. 4 kurze Sätze, keine Fachwörter, mit Vergleich.'},
+ {t:'antwort',f:'Format',s:'Pizzaabend für 6, zwei essen vegetarisch. Du brauchst eine Einkaufsliste.',
+  m:'Sag, wie es aussehen soll: Liste, Tabelle, Stichpunkte.',
+  c:['Liste oder Tabelle verlangt','Personenzahl genannt','Vegetarier erwähnt','Mengen verlangt'],
+  b:'Einkaufsliste Pizzaabend, 6 Personen, 2 vegetarisch. Tabelle: Artikel, Menge.'},
+ {t:'antwort',f:'Länge',s:'Dein Café hat neu Kürbiskuchen. Du willst einen Instagram-Post.',
+  m:'„Kurz“ ist Ansichtssache. Sag Sätze, Wörter oder Zeichen.',
+  c:['Plattform genannt','Länge konkret','Ton vorgegeben','Hashtags geregelt'],
+  b:'Instagram-Post fürs Café: neu Kürbiskuchen. Max. 2 Sätze, gemütlich, 3 Hashtags.'},
+ {t:'antwort',f:'Ton',s:'Heizung seit 3 Tagen kaputt. Du schreibst dem Vermieter: genervt, aber höflich.',
+  m:'Sag, wie es klingen soll. Und wie nicht.',
+  c:['Empfänger genannt','Fakten genannt (Heizung, 3 Tage)','Ton beschrieben','Frist oder Bitte genannt'],
+  b:'Mail an Vermieter: Heizung seit 3 Tagen kaputt. Höflich, aber bestimmt. Reparatur bis Freitag. Max. 80 Wörter.'},
+ {t:'antwort',f:'Grenzen',s:'Abendessen: fertig in 20 Minuten, kein Ofen, keine Milchprodukte im Haus.',
+  m:'Was die KI nicht weiß, beachtet sie nicht.',
+  c:['20 Minuten genannt','Kein Ofen genannt','Keine Milchprodukte genannt','Zutaten und Schritte verlangt'],
+  b:'Rezept, 2 Personen, max. 20 Min., nur Herd, ohne Milchprodukte. Zutaten, dann Schritte.'},
+ {t:'antwort',f:'Kontext',s:'Ihr sucht einen Bandnamen: Indie-Rock, zu dritt, aus Hamburg, liebt Wortspiele.',
+  m:'Mehr Hintergrund = weniger Raten.',
+  c:['Genre genannt','Hintergrund genannt','Wortspiele gewünscht','Anzahl genannt'],
+  b:'8 Bandnamen für Indie-Rock-Trio aus Hamburg. Mit Wortspiel. Je 1 Satz warum.'},
+ {t:'antwort',f:'Beispiel zeigen',s:'Du willst 5 Quizfragen im Stil von: „Welches Tier kann nicht rückwärts laufen? (Känguru)“',
+  m:'Ein Beispiel sagt mehr als 100 Wörter.',
+  c:['Beispiel mitgegeben','Anzahl genannt','Antworten verlangt','Thema genannt'],
+  b:'5 Quizfragen wie: „Welches Tier kann nicht rückwärts laufen? (Känguru)“. Tierfakten, Antwort in Klammern.'},
+ {t:'bild',f:'Bild beschreiben',s:'Bild für die Einladung zum 8. Geburtstag deiner Schwester. Sie liebt Dinos und Lila.',
+  m:'Motiv, Stil, Farbe, Stimmung. Sonst erfindet die KI.',
+  c:['Motiv genau (Dino, was er tut)','Geburtstag, 8 erkennbar','Lila genannt','Stil oder Stimmung'],
+  b:'Lila Cartoon-Dino mit Partyhut hält Torte mit 8 Kerzen. Luftballons, fröhlich, kein Text.'},
+ {t:'antwort',f:'Schritte',s:'Oma will lernen, ein Foto per WhatsApp zu schicken (Android).',
+  m:'Anleitung? Nummerierte Schritte, eine Handlung pro Schritt.',
+  c:['Zielgruppe genannt','Gerät und App genannt','Nummerierte Schritte','Keine Fachwörter'],
+  b:'Anleitung für Oma: Foto per WhatsApp schicken, Android. Nummeriert, 1 Handlung pro Schritt, keine Fachwörter.'},
+ {t:'antwort',f:'Rolle',s:'Du willst auf Englisch Kaffee bestellen üben. Jemand soll Barista spielen.',
+  m:'Gib eine Rolle und Spielregeln.',
+  c:['Rolle vergeben','Englisch genannt','Niveau genannt','Korrektur gewünscht'],
+  b:'Spiel eine Barista in London. Einfaches Englisch. Begrüß mich, warte auf meine Bestellung, korrigier Fehler kurz.'},
+];
+const TYPES2={...TYPES,web:'Website'};
+const MODES={
+ party:{secs:[[90,'1:30 Minuten'],[120,'2 Minuten',1],[180,'3 Minuten'],[0,'Ohne Zeitlimit']],rounds:[[3],[5,'',1],[8]],note:'Ein Gerät, reihum.'},
+ projekt:{secs:[[600,'10 Minuten'],[1200,'20 Minuten',1],[1800,'30 Minuten'],[0,'Ohne Zeitlimit']],rounds:[[1,'',1],[2],[3]],note:'Am besten solo oder zu zweit.'},
+ lernen:{secs:[[120,'2 Minuten'],[180,'3 Minuten',1],[300,'5 Minuten'],[0,'Ohne Zeitlimit']],rounds:[[3],[5,'',1],[8]],note:'Prompt, Ergebnis, Tipps, nochmal.'}
+};
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const tabuHits=(txt,list)=>list.filter(w=>new RegExp('(?<![\\p{L}\\p{N}])'+reEsc(w),'iu').test(txt));
+let ai=null, aiChecked=false;
+Promise.resolve(window.claude&&window.claude.use?window.claude.use('sample'):null).then(s=>{ai=s;aiChecked=true;if(!s)$('noAi').classList.remove('hidden')}).catch(()=>{aiChecked=true;$('noAi').classList.remove('hidden')});
+setTimeout(()=>{if(!aiChecked&&!ai)$('noAi').classList.remove('hidden')},8000);
+
+const G={mode:'party',players:[],secs:120,rounds:5,round:0,task:null,turn:0,prompts:[],used:new Set(),usedP:new Set(),usedL:new Set(),attempt:1,prev:{},tick:null};
+try{const s=JSON.parse(localStorage.getItem('ww-players')||'[]');if(Array.isArray(s))G.players=s.filter(x=>typeof x==='string').map(n=>({name:n,score:0}))}catch(e){}
+try{const m=localStorage.getItem('ww-mode');if(MODES[m])G.mode=m}catch(e){}
+const LEVELS={
+ anf:{note:'Netter Geist, weniger Tabus, Hilfe vorher.',tabu:4,
+  role:'Du nimmst Wünsche ein bisschen wörtlich, aber gutmütig: Nur bei echten Lücken oder Redewendungen machst du einen kleinen, harmlosen Witz. Sonst lieferst du ziemlich genau das, was gemeint ist.',
+  judge:'Bewerte großzügig: Wer es ungefähr trifft, bekommt schon gute Punkte.'},
+ mittel:{note:'Wörtlicher Geist, normale Jury.',tabu:99,role:'',judge:''},
+ profi:{note:'Gnadenloser Geist, strenge Jury, keine Hilfe.',tabu:99,
+  role:'Du bist maximal pedantisch: Jede Ungenauigkeit, jede fehlende Angabe und jedes mehrdeutige Wort nutzt du gnadenlos aus.',
+  judge:'Bewerte sehr streng: Volle Punkte gibt es nur für wirklich präzise Umsetzung.'}
+};
+G.level='mittel';
+try{const l=localStorage.getItem('ww-level');if(LEVELS[l])G.level=l}catch(e){}
+const LV=()=>LEVELS[G.level];
+function setLevel(l){
+  G.level=l;for(const b of $('levels').children)b.setAttribute('aria-pressed',String(b.dataset.l===l));
+  $('levelNote').textContent=LV().note;
+  try{localStorage.setItem('ww-level',l)}catch(e){}
+}
+$('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.l)setLevel(b.dataset.l)});
+const isP=()=>G.mode==='projekt';
+const isL=()=>G.mode==='lernen';
+const maxLen=()=>isP()?4000:isL()?1000:400;
+
+const show=id=>{for(const s of ['lobby','handoff','write','reveal','score'])$(s).classList.toggle('hidden',s!==id);$('quit').classList.toggle('hidden',id==='lobby');window.scrollTo({top:0})};
+
+function setMode(m){
+  G.mode=m;const M=MODES[m];
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',String(b.dataset.m===m));
+  $('secs').innerHTML=M.secs.map(([v,l,d])=>`<option value="${v}"${d?' selected':''}>${l}</option>`).join('');
+  $('rounds').innerHTML=M.rounds.map(([v,,d])=>`<option value="${v}"${d?' selected':''}>${v}</option>`).join('');
+  $('modeNote').textContent=M.note;
+  try{localStorage.setItem('ww-mode',m)}catch(e){}
+}
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode');if(b)setMode(b.dataset.m)});
+
+function renderChips(){
+  $('chips').innerHTML=G.players.map((p,i)=>`<span class="chip">${esc(p.name)}<button data-i="${i}" aria-label="${esc(p.name)} entfernen">×</button></span>`).join('');
+  $('start').disabled=!G.players.length;
+  $('startHint').textContent=G.players.length?`${G.players.length} Spieler`:'Mindestens 1 Spieler';
+  try{localStorage.setItem('ww-players',JSON.stringify(G.players.map(p=>p.name)))}catch(e){}
+}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('pname').value.trim();if(!n||G.players.length>=8||G.players.some(p=>p.name===n))return;G.players.push({name:n,score:0});$('pname').value='';renderChips()});
+$('chips').addEventListener('click',e=>{const i=e.target.dataset.i;if(i!==undefined){G.players.splice(+i,1);renderChips()}});
+
+function pickFrom(list,used){
+  let pool=list.filter((_,i)=>!used.has(i));if(!pool.length){used.clear();pool=list}
+  const t=pool[Math.floor(Math.random()*pool.length)];used.add(list.indexOf(t));return t;
+}
+function pickTask(){
+  if(isP()){const t=pickFrom(PROJECTS,G.usedP);return {type:t.t,text:t.a,k:t.k,c:t.c,x:[]}}
+  if(isL()){const t=pickFrom(LESSONS,G.usedL);return {type:t.t,text:t.s,f:t.f,m:t.m,c:t.c,b:t.b,x:[]}}
+  const t=pickFrom(TASKS,G.used);return {type:t.t,text:t.a,d:t.d,x:t.x.slice(0,LV().tabu)};
+}
+function startRound(){
+  G.round++;G.task=pickTask();G.attempt=1;G.prev={};G.turn=0;G.prompts=[];handoff();
+}
+const roundTxt=()=>`Runde ${G.round} von ${G.rounds}`+(G.attempt>1?` · Versuch ${G.attempt}`:'');
+function handoff(){
+  const p=G.players[G.turn];
+  $('roundLbl').textContent=roundTxt();
+  $('handName').textContent=p.name;
+  show(G.players.length>1?'handoff':'write');
+  if(G.players.length===1)beginWrite();
+}
+function beginWrite(){
+  const p=G.players[G.turn];show('write');
+  $('write').classList.toggle('projekt',isP());
+  $('partyBox').classList.toggle('hidden',G.mode!=='party');$('briefBox').classList.toggle('hidden',!isP());$('learnBox').classList.toggle('hidden',!isL());
+  $('typeBadge').textContent=TYPES2[G.task.type];
+  if(isP()){$('briefTitle').textContent=G.task.text;$('briefTxt').textContent=G.task.k;
+    $('briefHint').classList.toggle('hidden',G.level!=='anf');$('briefChecks').innerHTML=G.task.c.map(x=>`<li>${esc(x)}</li>`).join('')}
+  else if(isL()){$('learnFocus').textContent=G.task.f;$('learnSit').textContent=G.task.text;$('tabuList').innerHTML='';
+    $('learnFocusRow').classList.toggle('hidden',G.level==='profi');
+    $('learnHint').classList.toggle('hidden',G.level!=='anf');$('learnHint').textContent='Tipp: '+G.task.m}
+  else{
+    $('taskTxt').textContent=G.task.text;
+    $('mustList').innerHTML=G.task.d.map(x=>`<li>${esc(x)}</li>`).join('');
+    $('tabuList').innerHTML=G.task.x.map(x=>`<span data-w="${esc(x)}">${esc(x)}</span>`).join('');
+  }
+  $('promptLbl').textContent=`Prompt von ${p.name}`;
+  $('promptIn').maxLength=maxLen();
+  $('promptIn').placeholder=isP()?'Was soll der Geist bauen?':'Dein Prompt …';
+  $('promptIn').value='';checkTabu();$('promptIn').focus();
+  clearInterval(G.tick);
+  const timed=G.secs>0;$('timer').classList.toggle('hidden',!timed);$('secsLeft').classList.toggle('hidden',!timed);
+  if(!timed)return;
+  let left=G.secs;const upd=()=>{$('secsLeft').textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;$('bar').style.width=(left/G.secs*100)+'%';$('timer').classList.toggle('low',left<=(isP()?60:15))};
+  $('bar').style.transition='none';upd();requestAnimationFrame(()=>$('bar').style.transition='');
+  G.tick=setInterval(()=>{left--;upd();if(left<=0)submitPrompt(true)},1000);
+}
+function checkTabu(){
+  const v=$('promptIn').value,hits=tabuHits(v,G.task.x);
+  $('cnt').textContent=`${v.length} / ${maxLen()}`;
+  for(const s of $('tabuList').children)s.classList.toggle('hit',hits.includes(s.dataset.w));
+  $('tabuWarn').classList.toggle('hidden',!hits.length);
+  $('tabuWarn').textContent=hits.length?`Tabu: ${hits.join(', ')}`:'';
+  $('submit').disabled=!!hits.length;
+  return hits;
+}
+function submitPrompt(auto){
+  const text=$('promptIn').value.trim(),hits=tabuHits(text,G.task.x);
+  if(hits.length&&auto!==true)return;
+  clearInterval(G.tick);
+  G.prompts.push({p:G.players[G.turn],text,foul:hits});
+  G.turn++;
+  if(G.turn<G.players.length)handoff();else reveal();
+}
+$('ready').addEventListener('click',beginWrite);
+$('submit').addEventListener('click',()=>submitPrompt(false));
+$('promptIn').addEventListener('input',checkTabu);
+$('promptIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))submitPrompt(false)});
+for(const ev of ['paste','drop'])$('promptIn').addEventListener(ev,e=>{if(isP()||isL())e.preventDefault()});
+
+const GENIE={
+ bild:'Liefere ein Bild als SVG-Code (viewBox="0 0 400 400", keine Skripte, keine externen Links, kein Text außer wenn wörtlich verlangt). Bunte, klare Formen, ausdrucksstark und witzig.',
+ video:'Liefere eine kurze Animation als SVG-Code (viewBox="0 0 400 400") mit <animate>, <animateTransform> oder CSS-@keyframes in einem <style> im SVG, die in Schleife läuft. Keine Skripte, keine externen Links.',
+ antwort:'Liefere eine Textantwort, höchstens 50 Wörter.'
+};
+const GENIE_P={
+ bild:'Liefere ein Plakat als SVG-Code (viewBox="0 0 600 850", keine Skripte, keine externen Links). Text im Plakat nur, wenn der Wunsch ihn verlangt.',
+ antwort:'Liefere eine Textantwort, höchstens 250 Wörter.'
+};
+const ROLE_BASE=`Du bist ein Flaschengeist in einem Partyspiel. Du erfüllst jeden Wunsch EXTREM WÖRTLICH, wie ein pedantischer Dschinn: Mehrdeutigkeiten legst du absichtlich auf die wörtlichste, unerwartetste Art aus, Redewendungen nimmst du beim Wort, vergessene Details ergänzt du auf die absurdeste plausible Weise. Was präzise verlangt wird, setzt du aber genau so um. Du bist nie böswillig, eklig oder anstößig, nur komisch wörtlich. Wenn der Wunsch leer ist, lieferst du etwas Leeres und Trauriges.`;
+const genieRole=()=>G.level==='anf'?`Du bist ein Flaschengeist in einem Partyspiel. ${LV().role} Du bist nie böswillig, eklig oder anstößig.`:ROLE_BASE+(LV().role?' '+LV().role:'');
+async function genie(prompt,type){
+  if(type==='web'){
+    const t=await ai(`${genieRole()}
+Liefere eine vollständige Website als EINE HTML-Datei mit eingebettetem CSS. Kein JavaScript, keine externen Dateien, keine Bilder per URL: Grafiken nur als Inline-SVG oder CSS.
+Wunsch des Spielers:
+"""${prompt||'(leer)'}"""
+Antworte genau in diesem Format, ohne Codeblock-Zäune:
+===DEUTUNG===
+höchstens 10 Wörter auf Deutsch: wie du den Wunsch verstanden hast
+===HTML===
+<!DOCTYPE html>...`,{modelTier:'complex'});
+    const s=String(t&&t.text||''),g=k=>{const m=s.match(new RegExp('==='+k+'===\\s*([\\s\\S]*?)(?====[A-Z_]+===|$)'));return m?m[1].trim():''};
+    return {deutung:g('DEUTUNG'),ergebnis:g('HTML').replace(/^```\w*\s*|```\s*$/g,'')};
+  }
+  const spec=(isP()&&GENIE_P[type])||(isL()&&type==='antwort'&&'Liefere eine Textantwort auf Deutsch, höchstens 70 Wörter, außer der Wunsch verlangt ausdrücklich mehr. Fehlen Angaben zu Länge, Format, Ton oder Zielgruppe, triffst du eine wörtlich naheliegende, aber merklich unpassende Wahl.')||GENIE[type];
+  return ai.json(`${genieRole()}
+${spec}
+Wunsch des Spielers:
+"""${prompt||'(leer)'}"""
+Antworte nur mit JSON: {"deutung":"höchstens 10 Wörter auf Deutsch: wie du den Wunsch verstanden hast","zu_sehen":"${type==='antwort'?'':'nüchterne Aufzählung auf Deutsch, was im Bild genau zu sehen ist, inklusive aller Texte'}","ergebnis":"${type==='antwort'?'deine Textantwort auf Deutsch':'der vollständige SVG-Code'}"}`,{modelTier:isP()?'default':(type==='antwort'?'quick':'default')});
+}
+async function judge(task,entries){
+  const list=entries.map(e=>`#${e.nr} Prompt: "${e.text||'(leer)'}"\nDeutung des Geistes: ${e.deutung}\n${e.type==='antwort'?'Antwort: '+e.ergebnis:'Im Bild zu sehen: '+(e.zuSehen||e.deutung)}`).join('\n\n');
+  return ai.json(`Du bist eine strenge, aber lustige Jury einer Spielshow. Aufgabe der Runde: "${task.text}" (${TYPES[task.type]}).
+Pflichtdetails:
+${task.d.map(x=>'- '+x).join('\n')}
+Bewerte NUR das Ergebnis, nicht die gute Absicht des Prompts. Punkte: Kernmotiv klar erkennbar 0-3, plus 0-4 je nach Anteil der erfüllten Pflichtdetails (fehlt eins, gibt es dafür nichts), plus Lacher-Bonus 0-3 (wenn die wörtliche Auslegung witzig danebenliegt). Frecher, freundlicher Kommentar auf Deutsch, höchstens 8 Wörter, Jugendsprache erlaubt.
+${list}
+${LV().judge}
+Antworte nur mit JSON: {"wertung":[{"nr":1,"punkte":0,"kommentar":""}]}`,{modelTier:'quick'});
+}
+async function judgeProject(task,e){
+  const res=e.type==='web'?'HTML-Code der Website:\n'+e.ergebnis:e.type==='antwort'?'Text:\n'+e.ergebnis:'Auf dem Plakat zu sehen: '+e.zuSehen+'\nSVG-Code:\n'+e.ergebnis;
+  return ai.json(`Du bist die strenge Jury einer Spielshow. Ein Spieler sollte einen Kundenauftrag per Prompt umsetzen lassen.
+Auftrag: ${task.text}
+Nachricht des Kunden: """${task.k}"""
+Checkliste:
+${task.c.map((x,i)=>`${i+1}. ${x}`).join('\n')}
+Prompt des Spielers: """${e.text||'(leer)'}"""
+Ergebnis (${TYPES2[task.type]}):
+${res}
+Prüfe NUR das Ergebnis. Gib für jeden Checklistenpunkt 0 (fehlt oder falsch), 1 (teilweise) oder 2 (erfüllt). Dazu Bonus 0-5 für Gesamtqualität und Witz. Kommentar auf Deutsch, frech und freundlich, höchstens 12 Wörter: was der Kunde vermissen würde.
+${LV().judge}
+Antworte nur mit JSON: {"checks":[${task.c.map(()=>0).join(',')}],"bonus":0,"kommentar":""}`,{modelTier:'default'});
+}
+async function coach(task,e){
+  const res=e.type==='antwort'?'Antwort des Geistes:\n'+e.ergebnis:'Im Bild zu sehen: '+(e.zuSehen||e.deutung);
+  return ai.json(`Du bist ein geduldiger, freundlicher Prompt-Coach für Einsteiger. Ein Spieler hat einen Prompt geschrieben. Ein absichtlich extrem wörtlicher KI-Geist hat ihn ausgeführt.
+Situation des Spielers (kannte der Geist NICHT): "${task.text}"
+Lektion dieser Runde: ${task.f}
+Kriterien eines guten Prompts hier:
+${task.c.map((x,i)=>`${i+1}. ${x}`).join('\n')}
+Prompt des Spielers: """${e.text||'(leer)'}"""
+Deutung des Geistes: ${e.deutung}
+${res}
+Bewerte den PROMPT (nicht die Antwort): je Kriterium 0 (fehlt), 1 (angedeutet oder ungenau), 2 (klar drin).
+Dann auf Deutsch, locker, du-Form, SEHR kurz (Leser hat wenig Geduld):
+- gut: höchstens 6 Wörter, was am Prompt gut war (immer etwas Positives)
+- warum: höchstens 12 Wörter, welches Wort oder welche fehlende Angabe den Geist verwirrt hat
+- tipps: genau 2 Tipps, je höchstens 6 Wörter, zu DIESEM Prompt
+- besser: verbesserte Version seines Prompts, seinen Stil behalten, höchstens 30 Wörter
+${LV().judge}
+Antworte nur mit JSON: {"checks":[${task.c.map(()=>0).join(',')}],"gut":"","warum":"","tipps":["",""],"besser":""}`,{modelTier:'default'});
+}
+const svgUrl=svg=>{const m=String(svg).match(/<svg[\s\S]*<\/svg>/i);if(!m)return null;return URL.createObjectURL(new Blob([m[0]],{type:'image/svg+xml'}))};
+const DEMO={bild:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#ffd23f"/><circle cx="200" cy="210" r="110" fill="#ff6b57"/><circle cx="165" cy="190" r="14" fill="#fff"/><circle cx="235" cy="190" r="14" fill="#fff"/><path d="M150 260q50 -40 100 0" stroke="#fff" stroke-width="10" fill="none"/></svg>',
+ video:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#0e4b52"/><circle cx="200" cy="200" r="50" fill="#ffd23f"><animate attributeName="cy" values="300;120;300" dur="1.4s" repeatCount="indefinite"/></circle></svg>',
+ web:'<!DOCTYPE html><html><body style="font:18px sans-serif;margin:0"><header style="background:#7a4b26;color:#fff;padding:40px">Demo-Website</header><p style="padding:20px">Auf claude.ai baut hier der Geist die Seite.</p></body></html>'};
+
+function renderOut(out,type,r){
+  out.innerHTML='';out.classList.toggle('web',type==='web');
+  if(type==='antwort'){const p=document.createElement('p');p.textContent=String(r.ergebnis||'…');out.append(p);return}
+  if(type==='web'){
+    const html=String(r.ergebnis||'');
+    if(!/<\w/.test(html)){const p=document.createElement('p');p.textContent='Der Geist hat nichts gebaut.';out.append(p);return}
+    const f=document.createElement('iframe');f.setAttribute('sandbox','');f.title='Website des Geistes';f.srcdoc=html;out.append(f);
+    const b=document.createElement('button');b.className='ghost';b.textContent='Größer anzeigen';b.style.margin='10px';
+    b.addEventListener('click',()=>{const t=out.classList.toggle('tall');b.textContent=t?'Kleiner anzeigen':'Größer anzeigen'});
+    out.append(b);return;
+  }
+  const u=svgUrl(r.ergebnis);
+  if(u){const im=document.createElement('img');im.alt=String(r.deutung||'Ergebnis');im.src=u;if(type==='bild'&&isP())im.style.aspectRatio='600/850';out.append(im)}
+  else{const p=document.createElement('p');p.textContent='Der Geist hat nichts gemalt.';out.append(p)}
+}
+
+async function reveal(){
+  show('reveal');$('next').disabled=true;
+  const type=G.task.type;
+  $('rTypeBadge').textContent=TYPES2[type];$('rTask').textContent=G.task.text;$('rRoundLbl').textContent=roundTxt();
+  $('lesson').classList.add('hidden');$('retry').classList.toggle('hidden',!isL());$('retry').disabled=true;
+  $('rStatus').textContent=isP()?'Geist baut … (bis 1 Min.)':'Geist zaubert …';
+  $('cards').classList.toggle('wide',isP());
+  $('cards').innerHTML=G.prompts.map((e,i)=>`<article class="card" id="c${i}"><div class="who"><b>${esc(e.p.name)}</b><span class="pts" id="pt${i}"></span></div><div class="prompt">${esc(e.text||'(kein Prompt)')}</div><div class="out" id="o${i}"><div class="wait"><i></i><i></i><i></i></div></div><div class="genie" id="g${i}"></div><div class="judge hidden" id="j${i}"></div><ul class="checks hidden" id="k${i}"></ul><div class="coach hidden" id="h${i}"></div></article>`).join('');
+  const res=await Promise.all(G.prompts.map(async(e,i)=>{
+    let r;
+    if(ai){try{r=await genie(e.text,type)}catch(err){r={deutung:err&&err.code==='rate_limited'?'Geist macht Pause (Limit).':'Geist hat sich verschluckt.',ergebnis:''}}}
+    else r={deutung:'Demo: Hier stünde, wie der Geist deinen Prompt verstanden hat.',ergebnis:type==='antwort'?'Demo-Antwort. Auf claude.ai antwortet hier die KI.':DEMO[type]};
+    if(!r||typeof r!=='object')r={deutung:'',ergebnis:''};
+    renderOut($('o'+i),type,r);
+    $('g'+i).textContent=r.deutung?`Geist: „${r.deutung}“`:'';
+    return {...e,nr:i+1,type,deutung:String(r.deutung||''),zuSehen:String(r.zu_sehen||'').slice(0,800),ergebnis:String(r.ergebnis||'').slice(0,isP()?16000:1500)};
+  }));
+  $('rStatus').textContent=isL()?'Coach checkt …':'Jury berät …';
+  if(isP())await scoreProject(res);else if(isL())await scoreLearn(res);else await scoreParty(res);
+  $('rStatus').textContent=isL()?'Fertig!':'Fertig!';
+  $('next').disabled=false;$('retry').disabled=false;
+}
+async function scoreLearn(res){
+  const c=G.task.c,n=c.length;
+  await Promise.all(res.map(async(e,i)=>{
+    let v=null;
+    if(ai){try{v=await coach(G.task,e)}catch(err){}}
+    if(!v&&!ai)v={checks:c.map(()=>Math.floor(Math.random()*3)),gut:'Demo: Hier lobt der Coach, was am Prompt gut war.',warum:'Demo: Hier steht, welches Wort den Geist auf die falsche Fährte gebracht hat.',tipps:['Demo-Tipp 1','Demo-Tipp 2'],besser:'Demo: verbesserte Version deines Prompts.'};
+    const checks=c.map((_,k)=>Math.max(0,Math.min(2,Math.round(+(v&&Array.isArray(v.checks)?v.checks[k]:0)||0))));
+    const pts=Math.round(checks.reduce((a,b)=>a+b,0)/(2*n)*10);
+    const prev=G.prev[e.p.name];
+    if(G.attempt===1){e.p.score+=pts;G.prev[e.p.name]=pts;$('pt'+i).textContent=`+${pts}`}
+    else $('pt'+i).textContent=`${pts}/10`;
+    const jd=$('j'+i);jd.classList.remove('hidden');
+    jd.textContent=G.attempt>1&&prev!==undefined?(pts>prev?`Besser geworden: ${prev} → ${pts}`:pts===prev?`${prev} → ${pts}`:`${prev} → ${pts}`):'';
+    jd.classList.toggle('hidden',!jd.textContent);
+    const k=$('k'+i);k.classList.remove('hidden');
+    k.innerHTML=c.map((x,m)=>`<li class="s${checks[m]}"><b>${['Fehlt','Kleiner Fehler','Gut'][checks[m]]}</b><span>${esc(x)}</span></li>`).join('');
+    const h=$('h'+i);h.classList.remove('hidden');
+    if(!v){h.textContent='Coach offline.';return}
+    const tips=Array.isArray(v.tipps)?v.tipps.slice(0,3):[];
+    h.innerHTML=`<p><b>Gut:</b> ${esc(v.gut||'')}</p><p><b>Kleiner Fehler:</b> ${esc(v.warum||'')}</p><p class="lbl">Das kann man noch besser machen:</p><ul>${tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><p class="lbl">Besser so</p><p class="better">${esc(v.besser||'')}</p>`;
+  }));
+  $('lFocus').textContent=G.task.f;$('lTip').textContent=G.task.m;$('lEx').textContent=G.task.b;
+  $('lesson').classList.remove('hidden');
+}
+$('retry').addEventListener('click',()=>{G.attempt++;G.turn=0;G.prompts=[];handoff()});
+async function scoreParty(res){
+  let w=null;const valid=res.filter(e=>!e.foul.length);
+  if(ai&&valid.length){try{const j=await judge(G.task,valid);w=Array.isArray(j&&j.wertung)?j.wertung:null}catch(err){}}
+  res.forEach((e,i)=>{
+    const jd=$('j'+i);jd.classList.remove('hidden');
+    if(e.foul.length){$('pt'+i).textContent='+0';jd.className='foul';jd.textContent=`Tabu: ${e.foul.join(', ')}`;return}
+    const v=w&&w.find(x=>+x.nr===e.nr);
+    const pts=v?Math.max(0,Math.min(10,Math.round(+v.punkte||0))):(ai?0:Math.floor(Math.random()*11));
+    e.p.score+=pts;
+    $('pt'+i).textContent=`+${pts}`;
+    jd.textContent=v?String(v.kommentar||''):(ai?'Die Jury ist sprachlos.':'Demo-Wertung');
+  });
+}
+async function scoreProject(res){
+  const c=G.task.c,max=c.length*2+5;
+  await Promise.all(res.map(async(e,i)=>{
+    let v=null;
+    if(ai&&e.ergebnis){try{v=await judgeProject(G.task,e)}catch(err){}}
+    const checks=c.map((_,k)=>{const n=v&&Array.isArray(v.checks)?Math.round(+v.checks[k]||0):(ai?0:Math.floor(Math.random()*3));return Math.max(0,Math.min(2,n))});
+    const bonus=v?Math.max(0,Math.min(5,Math.round(+v.bonus||0))):(ai?0:2);
+    const pts=checks.reduce((a,b)=>a+b,0)+bonus;
+    e.p.score+=pts;
+    $('pt'+i).textContent=`+${pts} / ${max}`;
+    const jd=$('j'+i);jd.classList.remove('hidden');
+    jd.textContent=v?String(v.kommentar||''):(ai?(e.ergebnis?'Die Jury ist sprachlos.':'Kein Ergebnis, keine Punkte.'):'Demo-Wertung');
+    const k=$('k'+i);k.classList.remove('hidden');
+    k.innerHTML=c.map((x,n)=>`<li class="s${checks[n]}"><b>${['Fehlt','Kleiner Fehler','Gut'][checks[n]]}</b><span>${esc(x)}</span></li>`).join('')+`<li><b>+${bonus}</b><span>Bonus</span></li>`;
+  }));
+}
+$('next').addEventListener('click',()=>{
+  const last=G.round>=G.rounds;
+  const sorted=[...G.players].sort((a,b)=>b.score-a.score);
+  $('scoreTitle').textContent=last?(sorted.length>1?`${sorted[0].name} gewinnt!`:`Endstand: ${sorted[0].score} Punkte`):'Punktestand';
+  $('scoreBody').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}. ${esc(p.name)}</td><td class="n">${p.score}</td></tr>`).join('');
+  $('nextRound').classList.toggle('hidden',last);$('again').classList.toggle('hidden',!last);
+  show('score');
+});
+$('nextRound').addEventListener('click',startRound);
+const reset=()=>{clearInterval(G.tick);G.players.forEach(p=>p.score=0);G.round=0;renderChips();show('lobby')};
+$('again').addEventListener('click',reset);
+$('quit').addEventListener('click',reset);
+$('start').addEventListener('click',()=>{G.secs=+$('secs').value;G.rounds=+$('rounds').value;G.round=0;G.players.forEach(p=>p.score=0);startRound()});
+setMode(G.mode);setLevel(G.level);
+renderChips();
+}
+</script>
+</body>
+</html>
